@@ -1,0 +1,15 @@
+name: cliq21_mobile
+description: CLIQ21 standalone Admin UI preview
+publish_to: 'none'
+version: 1.0.0+1
+environment:
+  sdk: ^3.13.5
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_map: 8.3.2
+  latlong2: ^0.10.1
+  url_launcher: ^6.3.2
+  web: 1.1.1
+flutter:
+  uses-material-design: true
