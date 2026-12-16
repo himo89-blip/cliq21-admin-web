@@ -20,6 +20,7 @@ final class UniversalLiveClock extends StatefulWidget {
     this.enabled = ClockFeatureFlags.enabled,
     this.visible = true,
     this.use24HourFormat = false,
+    this.compactHeader = false,
     this.onSwitchCountry,
     this.ticker,
   });
@@ -30,6 +31,7 @@ final class UniversalLiveClock extends StatefulWidget {
   final bool enabled;
   final bool visible;
   final bool use24HourFormat;
+  final bool compactHeader;
 
   /// Optional presentation-only country selection callback.
   final VoidCallback? onSwitchCountry;
@@ -173,6 +175,21 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
       return const SizedBox.shrink();
     }
 
+    if (widget.compactHeader) {
+      return IconButton(
+        key: const ValueKey('clock.switchCountry'),
+        tooltip: 'Switch Country',
+        onPressed: callback,
+        icon: const Icon(
+          Icons.public,
+          color: UniversalClockPalette.secondHand,
+          size: 18,
+        ),
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        padding: EdgeInsets.zero,
+      );
+    }
+
     return TextButton(
       key: const ValueKey('clock.switchCountry'),
       onPressed: callback,
@@ -226,6 +243,57 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
     );
   }
 
+  Widget _compactClock() {
+    return Container(
+      key: const ValueKey('clock.container'),
+      width: 156,
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: UniversalClockPalette.background,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: UniversalClockPalette.border),
+      ),
+      child: Row(
+        children: [
+          _analog(36),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ValueListenableBuilder<String>(
+                  valueListenable: _digitalTime,
+                  builder: (context, time, child) {
+                    return Text(
+                      time,
+                      key: const ValueKey('clock.digital'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    );
+                  },
+                ),
+                Text(
+                  widget.countryLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 9),
+                ),
+              ],
+            ),
+          ),
+          _countrySwitch(),
+        ],
+      ),
+    );
+  }
+
   Widget _analog(double dimension) {
     return SizedBox.square(
       dimension: dimension,
@@ -249,6 +317,10 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
   Widget build(BuildContext context) {
     if (!widget.enabled || !widget.visible) {
       return const SizedBox.shrink();
+    }
+
+    if (widget.compactHeader) {
+      return _compactClock();
     }
 
     return Container(

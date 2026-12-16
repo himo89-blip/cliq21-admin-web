@@ -20,6 +20,7 @@ final class CountrySelectableClock extends StatefulWidget {
     this.visible = true,
     this.allowSwitch = true,
     this.use24HourFormat = false,
+    this.compactHeader = false,
     this.ticker,
     this.preferenceStore,
     this.preferenceScope,
@@ -31,6 +32,7 @@ final class CountrySelectableClock extends StatefulWidget {
   final bool visible;
   final bool allowSwitch;
   final bool use24HourFormat;
+  final bool compactHeader;
   final SharedClockTicker? ticker;
 
   /// Optional device-local preference persistence.
@@ -352,6 +354,7 @@ final class _CountrySelectableClockState extends State<CountrySelectableClock> {
       zoneIdentifier: selected.zone,
       countryLabel: selected.label,
       use24HourFormat: widget.use24HourFormat,
+      compactHeader: widget.compactHeader,
       ticker: widget.ticker,
       onSwitchCountry: widget.allowSwitch ? _openCountryMenu : null,
     );

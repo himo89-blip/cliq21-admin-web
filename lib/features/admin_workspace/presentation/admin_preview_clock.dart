@@ -11,6 +11,7 @@ import '../../../core/universal_clock/country_selectable_clock.dart';
 class AdminPreviewClock extends StatelessWidget {
   const AdminPreviewClock({
     super.key,
+    this.compactHeader = false,
     this.enabled = const bool.fromEnvironment(
       'CLIQ21_ADMIN_PREVIEW_CLOCK_ENABLED',
       defaultValue: false,
@@ -18,6 +19,7 @@ class AdminPreviewClock extends StatelessWidget {
   });
 
   final bool enabled;
+  final bool compactHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -30,12 +32,13 @@ class AdminPreviewClock extends StatelessWidget {
     );
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 240),
+      constraints: BoxConstraints(maxWidth: compactHeader ? 156 : 240),
       child: CountrySelectableClock(
         key: const ValueKey('admin.preview.clock'),
         defaultOption: defaultOption,
         enabled: enabled,
         allowSwitch: true,
+        compactHeader: compactHeader,
       ),
     );
   }

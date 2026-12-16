@@ -304,52 +304,13 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
   }
 
   Widget workspaceHeading() {
-    const clockEnabled = bool.fromEnvironment(
-      'CLIQ21_ADMIN_PREVIEW_CLOCK_ENABLED',
-      defaultValue: false,
-    );
-
-    final heading = Text(
+    return Text(
       selected == 0 ? 'Enterprise Dashboard' : modules[selected].$1,
       style: const TextStyle(
         fontSize: 28,
         color: RoyalJadeDesign.royalGreen,
         fontWeight: FontWeight.w800,
       ),
-    );
-
-    if (!clockEnabled) return heading;
-
-    const clock = AdminPreviewClock(
-      key: ValueKey('admin.workspace.clock.host'),
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final scale = MediaQuery.textScalerOf(context).scale(1);
-
-        final horizontal = constraints.maxWidth >= 620 && scale <= 1.3;
-
-        if (horizontal) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(child: heading),
-              const SizedBox(width: 16),
-              clock,
-            ],
-          );
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            heading,
-            const SizedBox(height: 12),
-            const Align(alignment: Alignment.centerRight, child: clock),
-          ],
-        );
-      },
     );
   }
 
@@ -381,15 +342,34 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
 
         return Scaffold(
           appBar: AppBar(
+            toolbarHeight: 64,
             actions: const [
               AdminDashboardFullscreenButton(),
-              SizedBox(width: 8),
+              SizedBox(width: 4),
+              if (bool.fromEnvironment(
+                'CLIQ21_ADMIN_PREVIEW_CLOCK_ENABLED',
+                defaultValue: false,
+              ))
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 5),
+                  child: AdminPreviewClock(
+                    key: ValueKey('admin.workspace.clock.host'),
+                    compactHeader: true,
+                  ),
+                ),
+              SizedBox(width: 4),
             ],
 
             backgroundColor: RoyalJadeDesign.royalGreen,
             foregroundColor: Colors.white,
             flexibleSpace: const RoyalJadeArtwork(isHeader: true),
-            title: const Text('CLIQ21 Admin Command Center'),
+            title: Text(
+              constraints.maxWidth < 600
+                  ? 'CLIQ21'
+                  : 'CLIQ21 Admin Command Center',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           drawer: wide ? null : Drawer(child: navigation(drawer: true)),
           body: Stack(
