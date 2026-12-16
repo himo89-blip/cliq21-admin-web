@@ -6,6 +6,7 @@ import 'admin_display_controls.dart';
 import '../design/admin_adaptive_display.dart';
 import 'admin_module_panel.dart';
 import 'admin_v3_dashboard.dart';
+import 'admin_preview_clock.dart';
 
 class AdminWorkspaceScreen extends StatefulWidget {
   const AdminWorkspaceScreen({super.key});
@@ -302,6 +303,56 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
     );
   }
 
+  Widget workspaceHeading() {
+    const clockEnabled = bool.fromEnvironment(
+      'CLIQ21_ADMIN_PREVIEW_CLOCK_ENABLED',
+      defaultValue: false,
+    );
+
+    final heading = Text(
+      selected == 0 ? 'Enterprise Dashboard' : modules[selected].$1,
+      style: const TextStyle(
+        fontSize: 28,
+        color: RoyalJadeDesign.royalGreen,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+
+    if (!clockEnabled) return heading;
+
+    const clock = AdminPreviewClock(
+      key: ValueKey('admin.workspace.clock.host'),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+
+        final horizontal = constraints.maxWidth >= 620 && scale <= 1.3;
+
+        if (horizontal) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: heading),
+              const SizedBox(width: 16),
+              clock,
+            ],
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            const SizedBox(height: 12),
+            const Align(alignment: Alignment.centerRight, child: clock),
+          ],
+        );
+      },
+    );
+  }
+
   Widget overview() {
     return AdminV3Dashboard(onNavigate: navigate);
   }
@@ -359,7 +410,7 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
                       ),
                     Expanded(
                       child: SingleChildScrollView(
-                        key: ValueKey('admin.page.$selected'),
+                        key: const ValueKey('admin.workspace.page'),
                         padding: EdgeInsets.all(display.pagePadding),
                         child: Center(
                           child: ConstrainedBox(
@@ -369,16 +420,7 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
                               children: [
                                 previewNotice(),
                                 const SizedBox(height: 20),
-                                Text(
-                                  selected == 0
-                                      ? 'Enterprise Dashboard'
-                                      : modules[selected].$1,
-                                  style: const TextStyle(
-                                    fontSize: 28,
-                                    color: RoyalJadeDesign.royalGreen,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
+                                workspaceHeading(),
                                 const SizedBox(height: 16),
                                 if (selected == 0) overview() else modulePage(),
                               ],

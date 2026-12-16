@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../design/royal_jade_v3.dart';
 import '../platform/admin_fullscreen.dart';
 import 'admin_geographic_map.dart';
+import 'admin_preview_clock.dart';
 
 class AdminMapFullscreen extends StatefulWidget {
   const AdminMapFullscreen({
@@ -102,11 +103,31 @@ class _AdminMapFullscreenState extends State<AdminMapFullscreen> {
             ),
           ),
 
+          if (const bool.fromEnvironment(
+            'CLIQ21_ADMIN_PREVIEW_CLOCK_ENABLED',
+            defaultValue: false,
+          ))
+            const Positioned(
+              top: 8,
+              right: 12,
+              child: SafeArea(
+                child: AdminPreviewClock(
+                  key: ValueKey('admin.map.native.clock.host'),
+                ),
+              ),
+            ),
+
           if (requestComplete && !nativeAvailable)
             const Positioned(
               left: 8,
               right: 64,
-              top: 48,
+              top:
+                  bool.fromEnvironment(
+                    'CLIQ21_ADMIN_PREVIEW_CLOCK_ENABLED',
+                    defaultValue: false,
+                  )
+                  ? 160
+                  : 48,
               child: SafeArea(
                 child: Material(
                   color: RoyalJadeV3.deepRoyal,

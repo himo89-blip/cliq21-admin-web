@@ -5,6 +5,7 @@ import '../platform/admin_fullscreen.dart';
 import 'admin_map_fullscreen.dart';
 import '../design/admin_adaptive_display.dart';
 import 'admin_geographic_map.dart';
+import 'admin_preview_clock.dart';
 
 class AdminV3OperationsMap extends StatefulWidget {
   const AdminV3OperationsMap({super.key, this.expanded = false});
@@ -365,11 +366,29 @@ class _AdminV3OperationsMapState extends State<AdminV3OperationsMap> {
                   ),
                 ),
 
+              if (const bool.fromEnvironment(
+                'CLIQ21_ADMIN_PREVIEW_CLOCK_ENABLED',
+                defaultValue: false,
+              ))
+                const Positioned(
+                  top: 8,
+                  right: 8,
+                  child: AdminPreviewClock(
+                    key: ValueKey('admin.map.expanded.clock.host'),
+                  ),
+                ),
+
               if (!geographicEnabled)
                 Positioned(
                   left: 8,
                   right: 64,
-                  top: 8,
+                  top:
+                      const bool.fromEnvironment(
+                        'CLIQ21_ADMIN_PREVIEW_CLOCK_ENABLED',
+                        defaultValue: false,
+                      )
+                      ? 164
+                      : 8,
                   child: Align(
                     alignment: Alignment.topLeft,
                     child: Material(

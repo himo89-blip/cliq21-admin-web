@@ -76,15 +76,18 @@ class _AdminAnalyticsPanelState extends State<AdminAnalyticsPanel> {
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 150,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 150),
             child: Stack(
-              fit: StackFit.expand,
+              alignment: Alignment.center,
               children: [
-                const IgnorePointer(
-                  child: CustomPaint(painter: _AnalyticsGridPainter()),
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: _AnalyticsGridPainter()),
+                  ),
                 ),
-                Center(
+                Padding(
+                  padding: const EdgeInsets.all(8),
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
