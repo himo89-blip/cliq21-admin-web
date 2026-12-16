@@ -43,7 +43,8 @@ final class UniversalLiveClock extends StatefulWidget {
   State<UniversalLiveClock> createState() => _UniversalLiveClockState();
 }
 
-final class _UniversalLiveClockState extends State<UniversalLiveClock> {
+final class _UniversalLiveClockState extends State<UniversalLiveClock>
+    with SingleTickerProviderStateMixin {
   final _displayTime = ValueNotifier<DateTime>(DateTime.utc(1970));
 
   final _digitalTime = ValueNotifier<String>('--:--');
@@ -52,6 +53,89 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
 
   bool _tickerAllowed = false;
   bool _zoneAvailable = false;
+
+  final LayerLink _zoomAnchor = LayerLink();
+
+  final OverlayPortalController _zoomPortal = OverlayPortalController();
+
+  late final AnimationController _zoomAnimation;
+
+  bool _magnified = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _zoomAnimation = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
+
+    _zoomAnimation.addStatusListener(_handleZoomStatus);
+  }
+
+  void _handleZoomStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed &&
+        !_magnified &&
+        _zoomPortal.isShowing &&
+        mounted) {
+      _zoomPortal.hide();
+      setState(() {});
+    }
+  }
+
+  void _toggleMagnification() {
+    if (!widget.enabled ||
+        !widget.visible ||
+        !widget.compactHeader ||
+        !_zoneAvailable) {
+      return;
+    }
+
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+
+    if (_magnified) {
+      setState(() => _magnified = false);
+
+      if (reduceMotion) {
+        _zoomAnimation.value = 0;
+        if (_zoomPortal.isShowing) {
+          _zoomPortal.hide();
+        }
+      } else {
+        _zoomAnimation.reverse();
+      }
+
+      return;
+    }
+
+    setState(() => _magnified = true);
+
+    if (!_zoomPortal.isShowing) {
+      _zoomPortal.show();
+    }
+
+    if (reduceMotion) {
+      _zoomAnimation.value = 1;
+    } else {
+      _zoomAnimation.forward();
+    }
+  }
+
+  void _resetMagnification() {
+    _magnified = false;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      _zoomAnimation.value = 0;
+
+      if (_zoomPortal.isShowing) {
+        _zoomPortal.hide();
+        setState(() {});
+      }
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -67,6 +151,13 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
   @override
   void didUpdateWidget(covariant UniversalLiveClock oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    if (!widget.enabled ||
+        !widget.visible ||
+        !widget.compactHeader ||
+        oldWidget.zoneIdentifier != widget.zoneIdentifier) {
+      _resetMagnification();
+    }
 
     _synchronizeSubscription();
   }
@@ -161,6 +252,10 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
 
   @override
   void dispose() {
+    _zoomAnimation.removeStatusListener(_handleZoomStatus);
+
+    _zoomAnimation.dispose();
+
     _unsubscribe();
     _displayTime.dispose();
     _digitalTime.dispose();
@@ -168,7 +263,7 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
     super.dispose();
   }
 
-  Widget _countrySwitch() {
+  Widget _countrySwitch({double scale = 1}) {
     final callback = widget.onSwitchCountry;
 
     if (callback == null) {
@@ -180,12 +275,15 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
         key: const ValueKey('clock.switchCountry'),
         tooltip: 'Switch Country',
         onPressed: callback,
-        icon: const Icon(
+        icon: Icon(
           Icons.public,
           color: UniversalClockPalette.secondHand,
-          size: 18,
+          size: 18 * scale,
         ),
-        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        constraints: BoxConstraints(
+          minWidth: 44 * scale,
+          minHeight: 44 * scale,
+        ),
         padding: EdgeInsets.zero,
       );
     }
@@ -243,53 +341,153 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
     );
   }
 
-  Widget _compactClock() {
+  Widget _compactClock({double scale = 1}) {
     return Container(
       key: const ValueKey('clock.container'),
-      width: 156,
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      width: 156 * scale,
+      padding: EdgeInsets.symmetric(horizontal: 5 * scale, vertical: 2 * scale),
       decoration: BoxDecoration(
         color: UniversalClockPalette.background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(8 * scale),
         border: Border.all(color: UniversalClockPalette.border),
+        boxShadow: scale > 1
+            ? const [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
-      child: Row(
-        children: [
-          _analog(36),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ValueListenableBuilder<String>(
-                  valueListenable: _digitalTime,
-                  builder: (context, time, child) {
-                    return Text(
-                      time,
-                      key: const ValueKey('clock.digital'),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey('clock.zoom.toggle'),
+          borderRadius: BorderRadius.circular(8 * scale),
+          onTap: _toggleMagnification,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_zoneAvailable)
+                _analog(36 * scale)
+              else
+                SizedBox.square(
+                  dimension: 36 * scale,
+                  child: Icon(
+                    Icons.schedule,
+                    color: Colors.white70,
+                    size: 22 * scale,
+                  ),
+                ),
+              SizedBox(width: 4 * scale),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ValueListenableBuilder<String>(
+                      valueListenable: _digitalTime,
+                      builder: (context, time, child) {
+                        return Semantics(
+                          label: '${widget.countryLabel} time: $time',
+                          excludeSemantics: true,
+                          child: Text(
+                            time,
+                            key: const ValueKey('clock.digital'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12 * scale,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    Text(
+                      widget.countryLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 9 * scale,
                       ),
+                    ),
+                  ],
+                ),
+              ),
+              _countrySwitch(scale: scale),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _anchoredCompactClock() {
+    return OverlayPortal(
+      controller: _zoomPortal,
+
+      overlayChildBuilder: (context) {
+        if (!widget.enabled || !widget.visible || !widget.compactHeader) {
+          return const SizedBox.shrink();
+        }
+
+        return SizedBox.expand(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              CompositedTransformFollower(
+                link: _zoomAnchor,
+                showWhenUnlinked: false,
+                targetAnchor: Alignment.topRight,
+                followerAnchor: Alignment.topRight,
+                child: AnimatedBuilder(
+                  animation: _zoomAnimation,
+                  builder: (context, child) {
+                    final curve = Curves.easeInOut.transform(
+                      _zoomAnimation.value,
+                    );
+
+                    final requestedScale = 1.0 + 0.5 * curve;
+
+                    final availableWidth = MediaQuery.sizeOf(context).width - 8;
+
+                    final effectiveScale = math.min(
+                      requestedScale,
+                      math.max(1.0, availableWidth / 156),
+                    );
+
+                    return Semantics(
+                      label: 'Magnified live clock',
+                      child: _compactClock(scale: effectiveScale),
                     );
                   },
                 ),
-                Text(
-                  widget.countryLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 9),
-                ),
-              ],
+              ),
+            ],
+          ),
+        );
+      },
+
+      child: CompositedTransformTarget(
+        link: _zoomAnchor,
+        child: Semantics(
+          label: 'Live clock, tap to enlarge',
+          child: SizedBox(
+            width: 156,
+            child: Visibility(
+              visible: !_zoomPortal.isShowing,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: _compactClock(),
             ),
           ),
-          _countrySwitch(),
-        ],
+        ),
       ),
     );
   }
@@ -320,7 +518,7 @@ final class _UniversalLiveClockState extends State<UniversalLiveClock> {
     }
 
     if (widget.compactHeader) {
-      return _compactClock();
+      return _anchoredCompactClock();
     }
 
     return Container(
